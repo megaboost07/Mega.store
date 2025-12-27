@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sketchub Pro - Kapil H4X</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --bg: #ffffff; --text: #000; --card: #f8f9fa; --primary: #4b69ff; --glass: rgba(0,0,0,0.05); }
+        .dark-mode { --bg: #0b0e14; --text: #fff; --card: #161b22; --glass: rgba(255,255,255,0.1); }
+
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; transition: 0.2s; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 120px; }
+
+        header { padding: 12px 15px; position: sticky; top: 0; z-index: 1000; background: var(--bg); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--glass); }
+        .brand { font-size: 20px; font-weight: 900; }
+        .search-container { background: var(--glass); border-radius: 20px; display: flex; align-items: center; padding: 5px 15px; width: 65%; height: 38px; }
+        .search-container input { border: none; background: transparent; width: 100%; outline: none; color: var(--text); font-size: 14px; margin-left: 8px; }
+
+        .section { margin-top: 25px; padding: 0 15px; }
+        .sec-title { font-size: 18px; font-weight: 800; margin-bottom: 15px; }
+        .app-row { display: flex; gap: 15px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
+        .app-card { min-width: 95px; text-align: center; cursor: pointer; }
+        .icon-box { width: 90px; height: 90px; border-radius: 22px; background: var(--card); border: 1px solid var(--glass); overflow: hidden; margin-bottom: 6px; }
+        .icon-box img { width: 100%; height: 100%; object-fit: cover; }
+        .app-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .bottom-nav { position: fixed; bottom: 15px; left: 50%; transform: translateX(-50%); width: 94%; background: var(--bg); border-radius: 40px; display: flex; justify-content: space-around; padding: 15px 5px; border: 1px solid var(--glass); box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 2000; }
+        .nav-item { text-align: center; color: #888; font-size: 11px; cursor: pointer; flex: 1; }
+        .nav-item i { display: block; font-size: 22px; margin-bottom: 5px; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index: 5000; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-full { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg); z-index: 6000; overflow-y: auto; padding: 20px; }
+        .admin-box { background: var(--bg); padding: 25px; border-radius: 30px; width: 94%; max-height: 90vh; overflow-y: auto; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 12px; border: 1px solid var(--glass); background: var(--card); color: var(--text); outline: none; }
+        .btn-download { width: 100%; padding: 15px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-weight: bold; font-size: 16px; margin: 20px 0; }
+        
+        #searchResults { display: none; padding: 0 15px; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; }
+        .admin-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--card); border-radius: 12px; margin-top: 8px; border: 1px solid var(--glass); }
+        .del-btn { color: #ff4757; font-weight: bold; cursor: pointer; font-size: 13px; }
+    </style>
+</head>
+<body onload="render()">
+
+<header>
+    <div class="brand">Mega store</div>
+    <div class="search-container">
+        <i class="fa-solid fa-magnifying-glass" style="opacity: 0.5;"></i>
+        <input type="text" id="searchInput" placeholder="Search..." oninput="doSearch()">
+    </div>
+    <i class="fa-solid fa-moon" onclick="document.body.classList.toggle('dark-mode')" style="font-size: 22px; cursor: pointer;"></i>
+</header>
+
+<div id="home-view">
+    <div id="searchResults"></div>
+    <div id="main-content-home">
+        <div class="section"><div class="sec-title">Trending</div><div id="grid-trending" class="app-row"></div></div>
+        <div class="section"><div class="sec-title">New & Updated</div><div id="grid-new" class="app-row"></div></div>
+        <div class="section"><div class="sec-title">Editor's choice</div><div id="grid-editor" class="app-row"></div></div>
+    </div>
+</div>
+
+<div id="all-view" style="display:none; padding: 20px;">
+    <div id="search-all-results" style="display: none; grid-template-columns: repeat(3, 1fr); gap: 15px;"></div>
+    <div id="main-content-all">
+        <h2 style="margin-bottom:20px;">All Projects</h2>
+        <div id="grid-all" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:15px;"></div>
+    </div>
+</div>
+
+<div id="passModal" class="modal">
+    <div class="admin-box" style="text-align:center;">
+        <h3>Admin Access</h3>
+        <input type="password" id="adminPass" placeholder="••••" style="text-align:center;">
+        <button class="btn-download" onclick="checkPass()">Login</button>
+        <button onclick="closeAll()" style="border:none; background:none; color:#888;">Cancel</button>
+    </div>
+</div>
+
+<div id="adminModal" class="modal">
+    <div class="admin-box">
+        <h3>Upload Project</h3>
+        <input id="upName" placeholder="Name"><input id="upIcon" placeholder="Icon Link">
+        <select id="upCat"><option>Trending</option><option>New & Updated</option><option>Editor's choice</option></select>
+        <textarea id="upDesc" placeholder="Description"></textarea>
+        <input id="upLink" placeholder="Download URL">
+        <input id="upLikes" placeholder="Likes"><input id="upDowns" placeholder="Downloads">
+        <p style="font-size:11px; color:gray;">Screenshots (5 URLs):</p>
+        <input id="s1" placeholder="SS 1"><input id="s2" placeholder="SS 2"><input id="s3" placeholder="SS 3"><input id="s4" placeholder="SS 4"><input id="s5" placeholder="SS 5">
+        <button class="btn-download" onclick="saveData()">Publish</button>
+        <h4 style="margin-top:20px;">Manage Projects</h4>
+        <div id="admin-list"></div>
+        <button onclick="closeAll()" style="width:100%; border:none; background:none; color:#888; margin-top:20px;">Close</button>
+    </div>
+</div>
+
+<div id="detailPage" class="modal-full"><div id="detailContent"></div></div>
+
+<nav class="bottom-nav">
+    <div class="nav-item active" onclick="tab('home', this)"><i class="fa-solid fa-house"></i>Home</div>
+    <div class="nav-item" onclick="tab('all', this)"><i class="fa-solid fa-layer-group"></i>All Project</div>
+    <div class="nav-item" onclick="openPass()"><i class="fa-solid fa-user-shield"></i>Admin</div>
+    <div class="nav-item" onclick="window.open('https://t.me/+f8mgewlTOpM2ZTVl')" style="color:#ff4757;"><i class="fa-brands fa-telegram"></i>Telegram</div>
+</nav>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('sk_final_v17')) || [];
+    let savedName = localStorage.getItem('user_saved_name') || "";
+    let currentTab = 'home';
+
+    window.onpopstate = function() { closeAll(); };
+
+    function openPass() { history.pushState({p:1},''); document.getElementById('passModal').style.display='flex'; }
+    function checkPass() {
+        if(document.getElementById('adminPass').value === "7099756176") {
+            closeAll(); history.pushState({p:1},''); 
+            document.getElementById('adminModal').style.display='flex';
+            renderAdmin();
+        } else { alert("Wrong Password!"); }
+    }
+    function closeAll() { document.querySelectorAll('.modal, .modal-full').forEach(m => m.style.display='none'); }
+
+    function saveData() {
+        const p = {
+            id: Date.now(), name: document.getElementById('upName').value, icon: document.getElementById('upIcon').value,
+            cat: document.getElementById('upCat').value, desc: document.getElementById('upDesc').value,
+            dLink: document.getElementById('upLink').value || "#", likes: document.getElementById('upLikes').value || "0",
+            downs: document.getElementById('upDowns').value || "0", ss: [document.getElementById('s1').value, document.getElementById('s2').value, document.getElementById('s3').value, document.getElementById('s4').value, document.getElementById('s5').value].filter(s => s),
+            comments: []
+        };
+        db.push(p); localStorage.setItem('sk_final_v17', JSON.stringify(db));
+        render(); renderAdmin(); alert("Done!");
+    }
+
+    function renderAdmin() {
+        let h = "";
+        db.forEach(p => { h += `<div class="admin-item"><span>${p.name}</span><span class="del-btn" onclick="deleteP(${p.id})">DELETE</span></div>`; });
+        document.getElementById('admin-list').innerHTML = h || "<p style='color:gray; font-size:12px;'>No projects found.</p>";
+    }
+    function deleteP(id) { if(confirm("Delete this project?")) { db = db.filter(x => x.id !== id); localStorage.setItem('sk_final_v17', JSON.stringify(db)); render(); renderAdmin(); } }
+
+    function render() {
+        const grids = { "Trending": "grid-trending", "New & Updated": "grid-new", "Editor's choice": "grid-editor" };
+        Object.values(grids).forEach(id => document.getElementById(id).innerHTML = "");
+        document.getElementById('grid-all').innerHTML = "";
+        db.forEach(p => {
+            const html = `<div class="app-card" onclick="openDetail(${p.id})"><div class="icon-box"><img src="${p.icon}"></div><div class="app-name">${p.name}</div></div>`;
+            if(grids[p.cat]) document.getElementById(grids[p.cat]).innerHTML += html;
+            document.getElementById('grid-all').innerHTML += html;
+        });
+        doSearch();
+    }
+
+    function openDetail(id) {
+        const p = db.find(x => x.id === id);
+        history.pushState({p:1},'');
+        const comms = p.comments.map(c => `<div style="margin-top:10px; background:var(--card); padding:10px; border-radius:10px; font-size:12px;"><b>${c.u}</b>: ${c.t}<br><small style="opacity:0.5;">${c.time}</small></div>`).join('');
+        document.getElementById('detailContent').innerHTML = `
+            <i class="fa-solid fa-arrow-left" onclick="history.back()" style="font-size:24px; cursor:pointer;"></i>
+            <div style="display:flex; gap:15px; margin:20px 0; align-items:center;">
+                <img src="${p.icon}" style="width:70px; height:70px; border-radius:18px;">
+                <div><h3>${p.name}</h3><p style="font-size:11px; color:gray;">Sketchwar</p></div>
+            </div>
+            <button class="btn-download" onclick="window.open('${p.dLink}')">Download</button>
+            <div style="display:flex; justify-content:space-around; padding:15px 0; border-top:1px solid var(--glass); border-bottom:1px solid var(--glass);">
+                <div style="text-align:center;"><b>${p.likes}</b><br><small>Likes</small></div>
+                <div style="text-align:center;"><b>${p.comments.length}</b><br><small>Comments</small></div>
+                <div style="text-align:center;"><b>${p.downs}</b><br><small>Downloads</small></div>
+            </div>
+            <h4 style="margin:20px 0 10px;">Screenshots</h4>
+            <div style="display:flex; gap:10px; overflow-x:auto; scrollbar-width:none;">${p.ss.map(s => `<img src="${s}" style="height:200px; border-radius:10px;">`).join('')}</div>
+            <h4 style="margin:20px 0 10px;">About</h4><p style="font-size:14px; color:gray; line-height:1.6;">${p.desc}</p>
+            <hr style="opacity:0.1; margin:25px 0;">
+            <h4>Comments</h4>
+            <div style="margin-top:10px; display:flex; gap:5px;">
+                <input id="cName" placeholder="Name" value="${savedName}" ${savedName ? 'style="display:none"' : 'style="width:35%;"'}>
+                <input id="cText" placeholder="Comment..." style="margin:0;">
+                <button onclick="postComm(${p.id})" style="padding:0 15px; background:var(--primary); color:white; border:none; border-radius:10px;"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+            <div id="commList" style="margin-top:15px;">${comms || 'No comments yet'}</div>
+        `;
+        document.getElementById('detailPage').style.display = 'block';
+    }
+
+    function postComm(id) {
+        const u = document.getElementById('cName').value;
+        const t = document.getElementById('cText').value;
+        if(!u || !t) return;
+        if(!savedName) { localStorage.setItem('user_saved_name', u); savedName = u; }
+        const time = new Date().toLocaleTimeString();
+        db.find(x => x.id === id).comments.push({u, t, time});
+        localStorage.setItem('sk_final_v17', JSON.stringify(db));
+        openDetail(id);
+    }
+
+    function doSearch() {
+        let q = document.getElementById('searchInput').value.toLowerCase();
+        let homeRes = document.getElementById('searchResults');
+        let homeMain = document.getElementById('main-content-home');
+        let allRes = document.getElementById('search-all-results');
+        let allMain = document.getElementById('main-content-all');
+
+        const filterDB = db.filter(p => p.name.toLowerCase().includes(q));
+        let html = "";
+        filterDB.forEach(p => { html += `<div class="app-card" onclick="openDetail(${p.id})"><div class="icon-box"><img src="${p.icon}"></div><div class="app-name">${p.name}</div></div>`; });
+
+        if(q.length > 0) {
+            if(currentTab === 'home') { homeMain.style.display = 'none'; homeRes.style.display = 'grid'; homeRes.innerHTML = html; } 
+            else { allMain.style.display = 'none'; allRes.style.display = 'grid'; allRes.innerHTML = html; }
+        } else {
+            homeMain.style.display = 'block'; homeRes.style.display = 'none';
+            allMain.style.display = 'block'; allRes.style.display = 'none';
+        }
+    }
+
+    function tab(type, el) {
+        currentTab = type;
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('home-view').style.display = type === 'home' ? 'block' : 'none';
+        document.getElementById('all-view').style.display = type === 'all' ? 'block' : 'none';
+        doSearch();
+    }
+</script>
+</body>
+</html>
